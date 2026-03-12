@@ -1,0 +1,116 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  STAFF
+  USER
+}
+
+enum ScheduleStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  FINISHED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(USER)
+  
+  // Um usuário pode ser um barbeiro
+  barberProfile Barber?
+  
+  // Um usuário (cliente) pode ter vários agendamentos
+  schedules     Schedule[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Shop {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  cep       String
+  
+  barbers   Barber[]
+  services  Service[]
+  schedules Schedule[]
+
+  createdAt DateTime @default(now())
+}
+
+model Barber {
+  id        String   @id @default(cuid())
+  
+  // Relacionamento com User (Toda a auth fica no User)
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id])
+
+  services  Service[]
+  schedules Schedule[]
+
+  createdAt DateTime @default(now())
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  duration    Int      // Minutos
+  price       Decimal  // Decimal é melhor que Float para dinheiro
+
+  shopId      String
+  shop        Shop     @relation(fields: [shopId], references: [id])
+
+  barbers     Barber[]
+  schedules   Schedule[]
+
+  createdAt DateTime @default(now())
+}
+
+model Schedule {
+  id          String         @id @default(cuid())
+  startTime   DateTime
+  endTime     DateTime
+  status      ScheduleStatus @default(PENDING)
+  
+  // Quem vai atender
+  barberId    String
+  barber      Barber         @relation(fields: [barberId], references: [id])
+
+  // Quem vai ser atendido
+  userId      String
+  user        User           @relation(fields: [userId], references: [id])
+
+  // O que vai ser feito
+  serviceId   String
+  service     Service        @relation(fields: [serviceId], references: [id])
+
+  // Onde
+  shopId      String
+  shop        Shop           @relation(fields: [shopId], references: [id])
+
+  additional_info String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
